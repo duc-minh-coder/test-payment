@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Test</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #f0f2f5; padding-top: 20px; }
+        .card { margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: none; border-radius: 12px; }
+        .log-box { background: #212529; color: #00ff00; font-family: 'Consolas', monospace; padding: 15px; height: 250px; overflow-y: scroll; border-radius: 8px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 class="text-center mb-4 text-primary fw-bold"><i class="fas fa-wallet"></i> MINH ZOM's Payment Tester</h2>
+
+    <div class="row">
+        <div class="col-md-7">
+            <div class="card h-100">
+                <div class="card-header bg-dark text-white"><i class="fas fa-cog"></i> 1. Cấu hình User & API</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Backend URL:</label>
+                            <input type="text" id="baseUrl" class="form-control" value="http://localhost:8080">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">User ID (UUID):</label>
+                            <div class="input-group">
+                                <input type="text" id="userId" class="form-control" placeholder="Nhập UUID User...">
+                                <button class="btn btn-primary" onclick="checkBalance()"><i class="fas fa-search"></i> Load</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card h-100" style="background: #2c3e50; color: white;">
+                <div class="card-header bg-transparent border-0 text-center text-uppercase fw-bold text-warning">
+                    <i class="fas fa-wallet"></i> Danh sách Ví
+                </div>
+                <div class="card-body overflow-auto" style="max-height: 250px;" id="walletListArea">
+                    <div class="text-center mt-4 text-muted">
+                        <i class="fas fa-search fa-3x mb-3"></i><br>
+                        Nhập User ID và bấm Load
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 text-center">
+                    <button onclick="checkBalance()" class="btn btn-sm btn-warning rounded-pill px-4">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-4">
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card border-info h-100">
+                <div class="card-header bg-info text-dark fw-bold">2. Cài đặt thông tin Rút tiền</div>
+                <div class="card-body">
+                    <ul class="nav nav-pills mb-3" id="infoTab" role="tablist">
+                        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#info-payos">Bank (PayOS)</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#info-paypal">PayPal</button></li>
+                    </ul>
+                    <div class="tab-content border rounded p-3 bg-light">
+                        <div class="tab-pane fade show active" id="info-payos">
+                            <input type="text" id="bankCode" class="form-control mb-2" placeholder="Mã NH (VD: MB, VCB)">
+                            <input type="text" id="bankAcc" class="form-control mb-2" placeholder="Số Tài Khoản">
+                            <input type="text" id="bankName" class="form-control mb-2" placeholder="Tên Chủ TK">
+                            <button onclick="addPaymentInfo('PAYOS')" class="btn btn-primary w-100">Lưu Bank</button>
+                        </div>
+                        <div class="tab-pane fade" id="info-paypal">
+                            <input type="email" id="paypalEmail" class="form-control mb-2" placeholder="Email PayPal">
+                            <button onclick="addPaymentInfo('PAYPAL')" class="btn btn-warning w-100">Lưu PayPal</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-success h-100">
+                <div class="card-header bg-success text-white fw-bold">3. Nạp / Rút tiền</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Số tiền:</label>
+                        <div class="input-group">
+                            <input type="number" id="amount" class="form-control form-control-lg" value="10000">
+                            <span class="input-group-text">VNĐ / USD</span>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6"><button onclick="deposit('PAYOS')" class="btn btn-outline-primary w-100">Nạp PayOS (VND)</button></div>
+                        <div class="col-6"><button onclick="deposit('PAYPAL')" class="btn btn-outline-warning w-100 text-dark">Nạp PayPal (USD)</button></div>
+                        <div class="col-6"><button onclick="withdraw('PAYOS')" class="btn btn-danger w-100">Rút về Bank</button></div>
+                        <div class="col-6"><button onclick="withdraw('PAYPAL')" class="btn btn-dark w-100">Rút về PayPal</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header bg-secondary text-white">Logs & Kết quả</div>
+        <div class="card-body bg-dark p-0">
+            <div id="logs" class="log-box"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function log(msg, type = 'info') {
+        const box = document.getElementById('logs');
+        const time = new Date().toLocaleTimeString();
+        let color = type === 'error' ? '#ff6b6b' : (type === 'success' ? '#51cf66' : '#fff');
+        box.innerHTML += `<div style="color: ${color}; border-bottom: 1px solid #333;">[${time}] ${msg}</div>`;
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function getBaseUrl() { return document.getElementById('baseUrl').value; }
+    function getUserId() { 
+        const uid = document.getElementById('userId').value.trim();
+        if(!uid) { alert("Vui lòng nhập User ID!"); return null; }
+        return uid;
+    }
+
+    // --- 1. CHECK SỐ DƯ ---
+    async function checkBalance() {
+        const userId = getUserId(); if(!userId) return;
+        const url = `${getBaseUrl()}/api/payments/wallet/${userId}`;
+        const listArea = document.getElementById('walletListArea');
+
+        try {
+            log(`Đang tải thông tin ví...`, 'warn');
+            const res = await axios.get(url);
+            
+            // Xử lý cả trường hợp trả về 1 object hoặc list
+            const result = res.data.result;
+            const wallets = Array.isArray(result) ? result : (result ? [result] : []);
+
+            listArea.innerHTML = ""; 
+            if (wallets.length === 0) {
+                listArea.innerHTML = `<div class="text-center pt-4">User chưa có ví.<br>Hãy nạp tiền để tạo ví.</div>`;
+            } else {
+                wallets.forEach(w => {
+                    let iconColor = w.currency === 'USD' ? '#2ecc71' : '#f1c40f';
+                    let flag = w.currency === 'USD' ? '$' : '₫';
+                    listArea.innerHTML += `
+                        <div class="p-3 mb-2 rounded shadow-sm d-flex justify-content-between" style="background: rgba(255,255,255,0.1);">
+                            <div><span style="color:${iconColor};font-weight:bold;">${w.currency}</span></div>
+                            <div class="text-end fw-bold">${new Intl.NumberFormat().format(w.balance)} ${flag}</div>
+                        </div>`;
+                });
+            }
+            log(`Tải thành công.`, 'success');
+        } catch (e) {
+            console.error(e);
+            if(e.response && e.response.status === 403) {
+                 log("Lỗi 403: Chưa mở quyền SecurityConfig cho /api/payments/wallet/**", 'error');
+            } else {
+                 log(`Lỗi tải ví: ${e.message}`, 'error');
+            }
+            listArea.innerHTML = `<div class="text-center pt-4 text-danger">Lỗi tải ví</div>`;
+        }
+    }
+
+    // --- 2. LƯU INFO ---
+    async function addPaymentInfo(provider) {
+        const userId = getUserId(); if(!userId) return;
+        let data = { userId: userId, provider: provider, isDefault: true };
+        
+        if (provider === 'PAYOS') {
+            data.bankCode = document.getElementById('bankCode').value;
+            data.receiverAccount = document.getElementById('bankAcc').value;
+            data.receiverName = document.getElementById('bankName').value;
+        } else {
+            data.receiverAccount = document.getElementById('paypalEmail').value;
+            data.receiverName = "PAYPAL USER";
+        }
+
+        try {
+            await axios.post(`${getBaseUrl()}/api/payments/info/add`, data);
+            log(`Đã lưu info ${provider}`, 'success');
+            alert("Lưu thành công!");
+        } catch (e) {
+            log(`Lỗi lưu: ${e.response?.data?.message || e.message}`, 'error');
+        }
+    }
+
+    // --- 3. NẠP TIỀN (DEPOSIT) - ĐÃ FIX LỖI ENDPOINT ---
+    async function deposit(provider) {
+        const userId = getUserId(); if(!userId) return;
+        const amount = document.getElementById('amount').value;
+        
+        // --- KHAI BÁO BIẾN ĐẦY ĐỦ ---
+        let endpoint = provider === 'PAYOS' ? '/api/payments/payos/create' : '/api/payments/paypal/create';
+        const currency = provider === 'PAYOS' ? 'VND' : 'USD';
+
+        try {
+            log(`Creating Deposit ${provider}...`);
+            const res = await axios.post(`${getBaseUrl()}${endpoint}`, {
+                userId: userId, amount: amount, currency: currency
+            });
+
+            const result = res.data.result;
+            if (provider === 'PAYOS' && result.qrCode) {
+                log(`Đã lấy mã QR PayOS!`, 'success');
+                const safeQrImage = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(result.qrCode)}`;
+                document.getElementById('logs').innerHTML += `
+                    <div class="mt-2 text-center bg-white p-2 rounded text-dark">
+                        <b>QUÉT MÃ ĐỂ THANH TOÁN</b><br>
+                        <img src="${safeQrImage}" /><br>
+                        <a href="${result.checkoutUrl}" target="_blank" class="btn btn-sm btn-primary mt-2">Link thanh toán</a>
+                    </div>`;
+            } else {
+                log(`Link PayPal created thành công!`, 'success');
+                
+                // In link ra ô log màu đen để bấm cho dễ
+                const linkHtml = `<a href="${result.checkoutUrl}" target="_blank" style="color: #0dcaf0; text-decoration: underline; word-break: break-all;">CLICK VÀO ĐÂY ĐỂ THANH TOÁN</a><br><small>${result.checkoutUrl}</small>`;
+                log(linkHtml);
+            }
+        } catch (e) {
+            log(`Lỗi nạp: ${e.response?.data?.message || e.message}`, 'error');
+        }
+    }
+
+    // --- 4. RÚT TIỀN ---
+    async function withdraw(provider) {
+        const userId = getUserId(); if(!userId) return;
+        const amount = document.getElementById('amount').value;
+
+        try {
+            log(`Rút ${amount} về ${provider}...`);
+            await axios.post(`${getBaseUrl()}/api/payments/withdraw`, {
+                userId: userId, amount: amount, provider: provider
+            });
+            log(`Rút thành công! Đợi xíu check lại ví.`, 'success');
+            setTimeout(checkBalance, 3000);
+        } catch (e) {
+            log(`Lỗi rút: ${e.response?.data?.message || e.message}`, 'error');
+        }
+    }
+</script>
+</body>
+</html>
